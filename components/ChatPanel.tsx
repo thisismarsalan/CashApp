@@ -15,17 +15,6 @@ export interface ChatMsg {
   saved?: Transaction | null;
 }
 
-const SUGGESTIONS = [
-  "Aaj 2000 ka petrol dalwaya",
-  "Today I received 50,000 salary",
-  "Freelancing se ek client ko 35,000 receive huay",
-  "5000 ghar ke kharchay mein lagay",
-  "Part-time job se 15000 mile",
-  "3000 savings mein transfer kiye",
-  "Kal bijli ka bill 8000 pay kiya",
-  "Iss month kitna kharcha hua?",
-];
-
 const kindText: Record<string, string> = {
   income: "Income",
   expense: "Expense",
@@ -218,14 +207,6 @@ export function ChatPanel({
         )}
       </div>
 
-      <div className="chips">
-        {SUGGESTIONS.map((s) => (
-          <button key={s} className="chip" onClick={() => send(s)} disabled={busy}>
-            {s}
-          </button>
-        ))}
-      </div>
-
       <form
         className="chat-input-bar"
         onSubmit={(e) => {
@@ -244,7 +225,7 @@ export function ChatPanel({
               send(input);
             }
           }}
-          placeholder="Type a transaction… e.g. Aaj 2000 ka petrol dalwaya"
+          placeholder="Type here"
           aria-label="Chat message"
         />
         <button className="chat-send" type="submit" disabled={busy || !input.trim()} aria-label="Send message">
