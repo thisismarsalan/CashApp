@@ -1,0 +1,29 @@
+{
+  "name": "cashflow-personal-finance",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CashFlow — personal finance management: income, expenses, savings, AI chat entry, reports and Excel export.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "tsx tests/parser.test.ts",
+    "db:migrate": "echo 'See supabase/migrations/20261231061044_create_cashflow_tables.sql — apply with Supabase CLI or the SQL editor.'"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.4",
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}
