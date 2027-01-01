@@ -136,6 +136,16 @@ export function extractAmount(raw: string): { amount: number | null; currency: s
 
   const currency = /\b(dollars?|usd|\$|ڈالر)\b/.test(text) ? "USD" : "PKR";
 
+  // 0) arithmetic total: "2100 + 2322 + 950" => 5372 (single transaction total)
+  const expr = masked.match(/\d[\d,]*(?:\.\d+)?(?:\s*\+\s*\d[\d,]*(?:\.\d+)?)+/);
+  if (expr) {
+    const total = expr[0]
+      .split("+")
+      .reduce((s, p) => s + parseFloat(p.replace(/,/g, "").trim()), 0);
+    if (isFinite(total) && total > 0)
+      return { amount: Math.round(total * 100) / 100, currency };
+  }
+
   // 1) numeric with optional multiplier: "50,000", "1.5 lakh", "50k", "2 hazaar"
   const numRe = /(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(hazaar|hazar|hazara|thousand|lakh|lac|lacs|crore|k|m|ہزار|لاکھ|کروڑ)?\b/;
   const m = masked.match(numRe);
@@ -279,15 +289,24 @@ export function parseTransaction(rawMessage: string, today = new Date()): ParseR
   );
   const expenseVerb = has(
     t,
-    /\b(spent|spend|kharch\w*|lagay|laga\w*|dalwa\w*|dia|diya|pay\s*kiya|paid|khareed\w*|liya|lia|laga)\b/
+    /\b(spent|spend|kharch\w*|lagay|laga\w*|dalwa\w*|dia|diya|pay\s*kiya|paid|khareed\w*|liya|lia|laga|khaya|khaye|khaaya|ate|eaten)\b/
   );
+  // Explicit type words (incl. common misspellings) decide the kind by themselves.
+  const expenseWord = has(t, /\b(expenses?|expences?|expenditure)\b|\bkharch\w*\b/);
+  const incomeWord = has(t, /\b(incomes?|earnings?)\b|\baamdani\b/);
   const expenseNoun = has(
     t,
     /\b(petrol|diesel|fuel|cng|ration|rashan|grocery|groceries|bill|kharcha|kharchay|kharch)\b/
   );
 
   if (!kind) {
-    if (incomeCategoryHit && !expenseVerb) {
+    if (incomeWord && !expenseWord) {
+      kind = "income";
+      kindExplicit = true;
+    } else if (expenseWord && !incomeWord) {
+      kind = "expense";
+      kindExplicit = true;
+    } else if (incomeCategoryHit && !expenseVerb) {
       kind = "income";
       kindExplicit = true;
     } else if (incomeVerb && !expenseVerb) {
@@ -328,6 +347,13 @@ export function parseTransaction(rawMessage: string, today = new Date()): ParseR
     if (has(t, /\b(ghar|household|ration|rashan)\b/) || has(t, /\bkharchay\b/) || householdBill ||
         has(t, /\b(grocer\w+|kirana)\b/) || has(t, /گھر کے خرچ/)) {
       category = "Household Expenses"; categoryExplicit = true;
+    } else if (
+      has(t, /\b(eating|ate|eaten|dining|restaurant|resturant|biryani|dinner|lunch|brunch|fastfood)\b/) ||
+      (has(t, /\boutside\b/) && has(t, /\b(food|khana|eating|family|bahar)\b/)) ||
+      (has(t, /\bhotel\b/) && has(t, /\b(khana|food|eating|khaya)\b/)) ||
+      has(t, /\bbahar\s+khana\b/)
+    ) {
+      category = "Eating Out"; categoryExplicit = true;
     } else if (has(t, /\b(petrol|diesel|fuel|petroling)\b/) || has(t, /پیٹرول/) ||
                (has(t, /\bcng\b/)) || has(t, /\bfuel\b/)) {
       category = "Fuel"; categoryExplicit = true;
@@ -355,8 +381,15 @@ export function parseTransaction(rawMessage: string, today = new Date()): ParseR
     needsClarification = true;
   }
   if (!categoryExplicit && kind) {
-    confidence = Math.min(confidence, 0.68);
-    needsConfirm = true;
+    // Type was stated clearly (e.g. "expense", "kharcha hua", "salary aayi"):
+    // save directly with the default category instead of asking again.
+    // Only ask for confirmation when the type itself was inferred.
+    if (kindExplicit) {
+      confidence = Math.min(confidence, 0.9);
+    } else {
+      confidence = Math.min(confidence, 0.68);
+      needsConfirm = true;
+    }
   }
   if (!kindExplicit && kind) {
     confidence = Math.min(confidence, 0.75);

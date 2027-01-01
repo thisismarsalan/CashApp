@@ -70,7 +70,22 @@ r = parseTransaction("Petrol dalwaya", today);
 check("missing amount clarifies", r.needsClarification && r.missing.includes("amount"), r);
 
 r = parseTransaction("5000 kharcha hua", today);
-check("unclear expense needs confirm", r.needsConfirm === true && r.draft.category === "Other Expenses", r);
+check("clear expense word auto-saves as Other Expenses", r.needsConfirm === false && r.draft.category === "Other Expenses" && r.draft.kind === "expense", r);
+
+r = parseTransaction("2100 + 2322 + 950 family eating outside expence", today);
+check("plus amounts summed", r.draft.amount === 5372, r.draft);
+check("misspelled expence still expense", r.draft.kind === "expense", r.draft);
+check("eating outside category", r.draft.category === "Eating Out", r.draft);
+check("eating outside auto-saves, no question", r.needsConfirm === false && r.needsClarification === false, r);
+
+r = parseTransaction("Bahar khana khaya 2500", today);
+check("bahar khana expense Eating Out", r.draft.kind === "expense" && r.draft.category === "Eating Out" && r.draft.amount === 2500, r.draft);
+
+r = parseTransaction("Total expence 1800 ho gaya", today);
+check("expence word decides expense", r.draft.kind === "expense" && r.draft.amount === 1800 && !r.needsConfirm, r);
+
+r = parseTransaction("Salary income 50000 aayi", today);
+check("income word decides income", r.draft.kind === "income" && r.draft.category === "Salary" && r.draft.amount === 50000, r.draft);
 
 r = parseTransaction("3 din pehle bijli ka bill 8000 pay kiya", today);
 check("3 din pehle date", r.draft.txn_date === "2026-12-28", r.draft);
